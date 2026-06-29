@@ -1,0 +1,6 @@
+node_modules/
+rag_store.json
+.env
+uploads/
+*.log
+.DS_Store

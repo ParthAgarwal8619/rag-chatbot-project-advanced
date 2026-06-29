@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AetherMind | Advanced Voice RAG Chatbot</title>
+  <!-- Google Fonts: Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons (easy SVG rendering via ESM) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Main CSS Link -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Ambient background glow elements -->
+  <div class="glow-orb orb-1"></div>
+  <div class="glow-orb orb-2"></div>
+  <div class="glow-orb orb-3"></div>
+
+  <div class="app-container">
+    <!-- Sidebar: Knowledge Management & Settings -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <i data-lucide="cpu" class="brand-icon"></i>
+          <h1>AetherMind</h1>
+        </div>
+        <span class="badge">RAG v1.0</span>
+      </div>
+
+      <!-- Settings Block -->
+      <section class="sidebar-section">
+        <h2 class="section-title"><i data-lucide="settings"></i> System Configuration</h2>
+        <div class="form-group">
+          <label for="groq-key-input">Groq API Key</label>
+          <div class="input-with-button">
+            <input type="password" id="groq-key-input" placeholder="gsk_..." autocomplete="off">
+            <button id="toggle-key-visibility" class="icon-btn" title="Toggle visibility">
+              <i data-lucide="eye"></i>
+            </button>
+          </div>
+          <p class="field-hint">Your key is stored securely in your browser's localStorage.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="model-select">LLM Inference Model</label>
+          <select id="model-select">
+            <option value="llama-3.3-70b-versatile" selected>Llama 3.3 70B (Recommended)</option>
+            <option value="llama-3.1-8b-instant">Llama 3.1 8B (Super Fast)</option>
+            <option value="mixtral-8x7b-32768">Mixtral 8x7B (Complex Reasoning)</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Conversations History -->
+      <section class="sidebar-section" style="max-height: 250px; display: flex; flex-direction: column;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+          <h2 class="section-title" style="margin: 0;"><i data-lucide="message-square"></i> Previous Chats</h2>
+          <button id="new-chat-btn" class="icon-btn" title="New Chat" style="padding: 4px; border-radius: 6px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-light);">
+            <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
+          </button>
+        </div>
+        <div class="sessions-list" id="sessions-list" style="overflow-y: auto; display: flex; flex-direction: column; gap: 6px; flex-grow: 1; padding-right: 4px;">
+          <!-- Managed dynamically in app.js -->
+        </div>
+      </section>
+
+      <!-- Knowledge Library Upload -->
+      <section class="sidebar-section flex-grow">
+        <h2 class="section-title"><i data-lucide="database"></i> Knowledge Base</h2>
+        
+        <!-- Drag & Drop Uploader -->
+        <div class="upload-zone" id="upload-zone">
+          <i data-lucide="upload-cloud" class="upload-icon"></i>
+          <p class="upload-text">Drag & drop files or <span class="browse-link">browse</span></p>
+          <p class="upload-subtext">PDF, TXT, MD up to 10MB</p>
+          <input type="file" id="file-input" accept=".pdf,.txt,.md" style="display: none;">
+        </div>
+
+        <!-- File Index List -->
+        <div class="document-list-container">
+          <h3>Indexed Files (<span id="file-count">0</span>)</h3>
+          <div class="document-list" id="document-list">
+            <!-- Loading and empty states managed dynamically -->
+            <div class="empty-docs-state">
+              <i data-lucide="folder-open" class="empty-icon"></i>
+              <p>No documents uploaded yet. Upload files to enable local RAG features.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Voice configuration -->
+      <section class="sidebar-section voice-settings">
+        <h2 class="section-title"><i data-lucide="mic"></i> Voice Settings</h2>
+        <div class="toggle-group">
+          <span class="toggle-label">Voice Assistant Speech</span>
+          <label class="switch">
+            <input type="checkbox" id="voice-tts-toggle">
+            <span class="slider round"></span>
+          </label>
+        </div>
+        <div class="form-group" id="voice-selection-group" style="display: none; margin-top: 10px;">
+          <label for="voice-select">TTS Voice Choice</label>
+          <select id="voice-select">
+            <!-- Filled dynamically by speech API -->
+          </select>
+        </div>
+      </section>
+      
+      <div class="sidebar-footer">
+        <div class="system-status">
+          <span class="status-dot online"></span>
+          <span class="status-text">Embedding Engine: Local CPU</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace: Chat Interface -->
+    <main class="chat-canvas">
+      <!-- Main Chat Header -->
+      <header class="chat-header">
+        <div class="header-left">
+          <button id="sidebar-toggle-btn" class="sidebar-toggle-btn icon-btn" title="Toggle Sidebar">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="rag-indicator active" id="rag-status-badge">
+            <span class="pulse-dot"></span>
+            <span class="indicator-text">Knowledge Retrieval Enabled</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <!-- Quick toggles -->
+          <button id="toggle-rag-btn" class="header-action-btn active-state" title="Toggle RAG retrieval">
+            <i data-lucide="book-open"></i>
+            <span>Use Documents</span>
+          </button>
+          <button id="clear-chat-btn" class="header-action-btn" title="Clear Chat History">
+            <i data-lucide="trash-2"></i>
+            <span>Clear</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Chat Messages Area -->
+      <div class="chat-history" id="chat-history">
+        <!-- Default Welcome Message -->
+        <div class="message-wrapper bot">
+          <div class="bot-avatar">
+            <i data-lucide="sparkles"></i>
+          </div>
+          <div class="message-bubble glass-panel">
+            <div class="message-content">
+              <p>Welcome to <strong>AetherMind</strong>! I am your advanced AI RAG Chatbot, personal knowledge assistant, and voice companion.</p>
+              <p>How it works:</p>
+              <ol>
+                <li><strong>Add Knowledge:</strong> Upload text files, PDFs, or Markdown documents in the sidebar. We index and chunk them locally in your browser/server.</li>
+                <li><strong>Smart Queries (RAG):</strong> Toggle <strong>"Use Documents"</strong> on. When you ask a question, I will retrieve the exact matching chunks, formulate the perfect answer, and link to the source files.</li>
+                <li><strong>Voice Commands:</strong> Enable the **Voice Assistant** option and use the microphone button in the input bar to speak to me hands-free. I'll read responses aloud!</li>
+              </ol>
+              <p><em>To begin, configure your Groq API Key in the sidebar.</em></p>
+            </div>
+            <div class="message-time">Just now</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Waveform Visualizer for Audio Input/Output -->
+      <div class="waveform-container" id="waveform-container">
+        <canvas id="waveform-canvas"></canvas>
+        <span class="waveform-text" id="waveform-text">Listening to your command...</span>
+      </div>
+
+      <!-- Chat Input Console -->
+      <footer class="chat-input-container">
+        <div class="chat-input-wrapper glass-panel">
+          <textarea id="chat-textarea" placeholder="Type your message, or click the microphone to speak..." rows="1"></textarea>
+          
+          <div class="input-actions">
+            <!-- Image Generation Trigger -->
+            <button id="img-gen-btn" class="action-btn mic-btn" title="Generate AI Image" style="margin-right: 2px;">
+              <i data-lucide="image"></i>
+            </button>
+            
+            <!-- Voice Input Trigger -->
+            <button id="mic-btn" class="action-btn mic-btn" title="Talk to AetherMind">
+              <i data-lucide="mic"></i>
+            </button>
+            
+            <!-- Submit Text Trigger -->
+            <button id="send-btn" class="action-btn send-btn" title="Send message">
+              <i data-lucide="send"></i>
+            </button>
+          </div>
+        </div>
+        <p class="disclaimer">AetherMind is running locally. Groq API responses are accelerated.</p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Mobile Sidebar Backdrop Overlay -->
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+  <!-- Main JavaScript App Code -->
+  <script src="app.js"></script>
+  <script>
+    // Initialize Lucide icons on page load
+    lucide.createIcons();
+  </script>
+</body>
+</html>

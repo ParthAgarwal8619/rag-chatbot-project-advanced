@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: aethermind-rag-chatbot
+    env: node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: GROQ_API_KEY
+        sync: false
