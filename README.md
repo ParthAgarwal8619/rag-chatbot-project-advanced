@@ -91,7 +91,7 @@ NODE_ENV     = production
 ```
 
 ### Step 4 — Done!
-Render gives you a live URL like: https://aethermind-rag-chatbot.onrender.com
+Render gives you a live URL like: https://rag-chatbot-project-advanced.onrender.com/
 
 Note: On the Render free tier, the server sleeps after 15 minutes of inactivity.
 First load after sleep takes ~30 seconds.
